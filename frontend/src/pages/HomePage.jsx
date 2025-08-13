@@ -11,7 +11,6 @@ import { useProducts } from '../hooks/useProducts';
 import { useCategories } from '../hooks/useCategories';
 
 const HomePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
-  const [products] = useState(mockProducts);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [sortBy, setSortBy] = useState('featured');
   const [viewMode, setViewMode] = useState('grid');
@@ -26,6 +25,45 @@ const HomePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
   });
 
   const { toast } = useToast();
+
+  // Prepare API filters
+  const apiFilters = useMemo(() => {
+    let apiFilter = {
+      sortBy: sortBy
+    };
+
+    // Add search query
+    if (searchQuery) {
+      apiFilter.search = searchQuery;
+    }
+
+    // Add selected category
+    if (selectedCategory !== 'all') {
+      apiFilter.category = selectedCategory;
+    }
+
+    // Add filter-based category (if any categories selected in filter)
+    if (filters.categories.length > 0) {
+      apiFilter.category = filters.categories[0]; // Use first selected category
+    }
+
+    // Add price range
+    if (filters.priceRange) {
+      apiFilter.minPrice = filters.priceRange[0];
+      apiFilter.maxPrice = filters.priceRange[1];
+    }
+
+    // Add stock filter
+    if (filters.inStock) {
+      apiFilter.inStock = true;
+    }
+
+    return apiFilter;
+  }, [searchQuery, selectedCategory, sortBy, filters]);
+
+  // Fetch data using hooks
+  const { products, loading: productsLoading, error: productsError } = useProducts(apiFilters);
+  const { categories, loading: categoriesLoading } = useCategories();
 
   const filteredAndSortedProducts = useMemo(() => {
     let filtered = [...products];
