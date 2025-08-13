@@ -2,11 +2,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Button } from '../components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 import { Badge } from '../components/ui/badge';
-import { Filter, Grid, List, SlidersHorizontal } from 'lucide-react';
+import { Filter, Grid, List, SlidersHorizontal, Loader2 } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
 import FilterSidebar from '../components/FilterSidebar';
-import { mockProducts, categories, cartManager } from '../data/mock';
+import { cartManager } from '../data/mock';
 import { useToast } from '../hooks/use-toast';
+import { useProducts } from '../hooks/useProducts';
+import { useCategories } from '../hooks/useCategories';
 
 const HomePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
   const [products] = useState(mockProducts);
