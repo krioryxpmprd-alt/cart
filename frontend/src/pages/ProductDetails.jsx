@@ -1,0 +1,488 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Button } from '../components/ui/button';
+import { Card, CardContent } from '../components/ui/card';
+import { Badge } from '../components/ui/badge';
+import { Input } from '../components/ui/input';
+import { Textarea } from '../components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../components/ui/tabs';
+import { 
+  Star, 
+  ShoppingCart, 
+  Heart, 
+  Share2, 
+  Minus, 
+  Plus, 
+  Upload,
+  ArrowLeft
+} from 'lucide-react';
+import { mockProducts, fonts, cartManager } from '../data/mock';
+import { useToast } from '../hooks/use-toast';
+
+const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  
+  const [product, setProduct] = useState(null);
+  const [selectedImage, setSelectedImage] = useState(0);
+  const [selectedSize, setSelectedSize] = useState('');
+  const [selectedColor, setSelectedColor] = useState('');
+  const [quantity, setQuantity] = useState(1);
+  const [customization, setCustomization] = useState({
+    text: '',
+    font: 'arial',
+    uploadedImage: null
+  });
+
+  useEffect(() => {
+    const foundProduct = mockProducts.find(p => p.id === id);
+    if (foundProduct) {
+      setProduct(foundProduct);
+      setSelectedSize(foundProduct.sizes[0]);
+      setSelectedColor(foundProduct.colors[0]);
+    }
+  }, [id]);
+
+  const handleImageUpload = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        setCustomization(prev => ({
+          ...prev,
+          uploadedImage: e.target.result
+        }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleAddToCart = () => {
+    if (!selectedSize || !selectedColor) {
+      toast({
+        title: "Please select options",
+        description: "Please choose a size and color before adding to cart.",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const cartItem = {
+      ...product,
+      customization: {
+        size: selectedSize,
+        color: selectedColor,
+        ...customization
+      }
+    };
+
+    for (let i = 0; i < quantity; i++) {
+      cartManager.addItem(cartItem, cartItem.customization);
+    }
+    
+    setCartItemCount(cartManager.getItemCount());
+    toast({
+      title: "Added to cart!",
+      description: `${quantity} ${product.name} added to your cart with customizations.`,
+    });
+  };
+
+  if (!product) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[rgb(255,113,48)] mx-auto mb-4"></div>
+          <p>Loading product details...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Back Button */}
+        <Button 
+          variant="ghost" 
+          onClick={() => navigate(-1)}
+          className="mb-6 hover:bg-gray-100"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Products
+        </Button>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+          {/* Product Images */}
+          <div className="space-y-4">
+            <div className="aspect-square bg-white rounded-lg overflow-hidden shadow-lg">
+              <img
+                src={product.images[selectedImage]}
+                alt={product.name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+            
+            {product.images.length > 1 && (
+              <div className="flex space-x-2 overflow-x-auto">
+                {product.images.map((image, index) => (
+                  <button
+                    key={index}
+                    onClick={() => setSelectedImage(index)}
+                    className={`flex-shrink-0 w-20 h-20 rounded-lg overflow-hidden border-2 ${
+                      selectedImage === index 
+                        ? 'border-[rgb(255,113,48)]' 
+                        : 'border-gray-200'
+                    }`}
+                  >
+                    <img
+                      src={image}
+                      alt={`${product.name} ${index + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Product Info */}
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                {product.name}
+              </h1>
+              
+              <div className="flex items-center space-x-4 mb-4">
+                <div className="flex items-center">
+                  {[...Array(5)].map((_, i) => (
+                    <Star
+                      key={i}
+                      className={`w-5 h-5 ${
+                        i < Math.floor(product.rating)
+                          ? 'text-yellow-500 fill-current'
+                          : 'text-gray-300'
+                      }`}
+                    />
+                  ))}
+                  <span className="ml-2 text-sm text-gray-600">
+                    {product.rating} ({product.reviews} reviews)
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center space-x-4 mb-6">
+                <span className="text-3xl font-bold text-[rgb(255,113,48)]">
+                  ${product.price}
+                </span>
+                {product.originalPrice && (
+                  <span className="text-xl text-gray-500 line-through">
+                    ${product.originalPrice}
+                  </span>
+                )}
+                {product.originalPrice && (
+                  <Badge className="bg-red-500 hover:bg-red-600">
+                    Save ${(product.originalPrice - product.price).toFixed(2)}
+                  </Badge>
+                )}
+              </div>
+
+              <p className="text-gray-600 mb-6">
+                {product.description}
+              </p>
+            </div>
+
+            {/* Product Options */}
+            <div className="space-y-6">
+              {/* Size Selection */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Size
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {product.sizes.map((size) => (
+                    <Button
+                      key={size}
+                      variant={selectedSize === size ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setSelectedSize(size)}
+                      className={selectedSize === size 
+                        ? 'bg-[rgb(255,113,48)] hover:bg-[rgb(235,93,28)]' 
+                        : 'hover:border-[rgb(255,113,48)]'
+                      }
+                    >
+                      {size}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Color Selection */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Color
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {product.colors.map((color) => (
+                    <Button
+                      key={color}
+                      variant={selectedColor === color ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setSelectedColor(color)}
+                      className={selectedColor === color 
+                        ? 'bg-[rgb(255,113,48)] hover:bg-[rgb(235,93,28)]' 
+                        : 'hover:border-[rgb(255,113,48)]'
+                      }
+                    >
+                      {color}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Customization Section */}
+              <Card>
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold mb-4">Customize Your Product</h3>
+                  
+                  <div className="space-y-4">
+                    {/* Custom Text */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Custom Text (Optional)
+                      </label>
+                      <Textarea
+                        placeholder="Enter your pet's name or custom message..."
+                        value={customization.text}
+                        onChange={(e) => setCustomization(prev => ({
+                          ...prev,
+                          text: e.target.value
+                        }))}
+                        className="resize-none"
+                        rows={3}
+                      />
+                    </div>
+
+                    {/* Font Selection */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Font Style
+                      </label>
+                      <Select 
+                        value={customization.font} 
+                        onValueChange={(value) => setCustomization(prev => ({
+                          ...prev,
+                          font: value
+                        }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {fonts.map((font) => (
+                            <SelectItem key={font.id} value={font.id}>
+                              <span className={font.preview}>{font.name}</span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {/* Image Upload */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Upload Pet Photo (Optional)
+                      </label>
+                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                        {customization.uploadedImage ? (
+                          <div className="space-y-2">
+                            <img 
+                              src={customization.uploadedImage} 
+                              alt="Uploaded" 
+                              className="mx-auto h-20 w-20 object-cover rounded-lg"
+                            />
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setCustomization(prev => ({
+                                ...prev,
+                                uploadedImage: null
+                              }))}
+                            >
+                              Remove Image
+                            </Button>
+                          </div>
+                        ) : (
+                          <div>
+                            <Upload className="mx-auto h-12 w-12 text-gray-400 mb-2" />
+                            <p className="text-sm text-gray-600 mb-2">
+                              Click to upload your pet's photo
+                            </p>
+                            <Input
+                              type="file"
+                              accept="image/*"
+                              onChange={handleImageUpload}
+                              className="hidden"
+                              id="image-upload"
+                            />
+                            <label htmlFor="image-upload">
+                              <Button variant="outline" size="sm" className="cursor-pointer">
+                                Choose File
+                              </Button>
+                            </label>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Quantity */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Quantity
+                </label>
+                <div className="flex items-center space-x-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    disabled={quantity <= 1}
+                  >
+                    <Minus className="w-4 h-4" />
+                  </Button>
+                  <span className="px-4 py-2 border rounded-md min-w-[60px] text-center">
+                    {quantity}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setQuantity(quantity + 1)}
+                  >
+                    <Plus className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex space-x-4">
+                <Button
+                  size="lg"
+                  className="flex-1 bg-[rgb(255,113,48)] hover:bg-[rgb(235,93,28)] text-white"
+                  onClick={handleAddToCart}
+                  disabled={!product.inStock}
+                >
+                  <ShoppingCart className="w-5 h-5 mr-2" />
+                  Add to Cart - ${(product.price * quantity).toFixed(2)}
+                </Button>
+                
+                <Button variant="outline" size="lg">
+                  <Heart className="w-5 h-5" />
+                </Button>
+                
+                <Button variant="outline" size="lg">
+                  <Share2 className="w-5 h-5" />
+                </Button>
+              </div>
+
+              {!product.inStock && (
+                <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                  <p className="text-red-600 font-medium">
+                    This product is currently out of stock.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Product Details Tabs */}
+        <div className="mt-16">
+          <Tabs defaultValue="description" className="w-full">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="description">Description</TabsTrigger>
+              <TabsTrigger value="features">Features</TabsTrigger>
+              <TabsTrigger value="reviews">Reviews</TabsTrigger>
+            </TabsList>
+            
+            <TabsContent value="description" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold mb-4">Product Description</h3>
+                  <p className="text-gray-600 leading-relaxed">
+                    {product.description} This high-quality garment is perfect for pet lovers who want to 
+                    showcase their furry friends in style. Made with premium materials and attention to detail, 
+                    each piece is designed to be both comfortable and durable. The custom engraving options 
+                    allow you to create a truly personalized item that celebrates your unique bond with your pet.
+                  </p>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            <TabsContent value="features" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold mb-4">Product Features</h3>
+                  <ul className="space-y-2">
+                    {product.features.map((feature, index) => (
+                      <li key={index} className="flex items-center">
+                        <div className="w-2 h-2 bg-[rgb(255,113,48)] rounded-full mr-3"></div>
+                        {feature}
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+            </TabsContent>
+            
+            <TabsContent value="reviews" className="mt-6">
+              <Card>
+                <CardContent className="p-6">
+                  <h3 className="text-lg font-semibold mb-4">Customer Reviews</h3>
+                  <div className="space-y-4">
+                    <div className="border-b pb-4">
+                      <div className="flex items-center mb-2">
+                        <div className="flex">
+                          {[...Array(5)].map((_, i) => (
+                            <Star key={i} className="w-4 h-4 text-yellow-500 fill-current" />
+                          ))}
+                        </div>
+                        <span className="ml-2 font-medium">Sarah M.</span>
+                        <span className="ml-2 text-sm text-gray-500">Verified Purchase</span>
+                      </div>
+                      <p className="text-gray-600">
+                        "Amazing quality! The custom engraving of my dog's photo came out perfect. 
+                        The shirt is comfortable and the print hasn't faded after multiple washes."
+                      </p>
+                    </div>
+                    
+                    <div className="border-b pb-4">
+                      <div className="flex items-center mb-2">
+                        <div className="flex">
+                          {[...Array(4)].map((_, i) => (
+                            <Star key={i} className="w-4 h-4 text-yellow-500 fill-current" />
+                          ))}
+                          <Star className="w-4 h-4 text-gray-300" />
+                        </div>
+                        <span className="ml-2 font-medium">Mike D.</span>
+                        <span className="ml-2 text-sm text-gray-500">Verified Purchase</span>
+                      </div>
+                      <p className="text-gray-600">
+                        "Great product overall. The customization options are fantastic. 
+                        Only minor issue was shipping took a bit longer than expected."
+                      </p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
+          </Tabs>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ProductDetails;
