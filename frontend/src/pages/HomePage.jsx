@@ -65,9 +65,19 @@ const HomePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
   const { products, loading: productsLoading, error: productsError } = useProducts(apiFilters);
   const { categories, loading: categoriesLoading } = useCategories();
 
-  // Filter and sort products locally for size/color filters that aren't supported by API
-  const filteredAndSortedProducts = useMemo(() => {
-    let filtered = [...(products || [])];
+  // Transform product data to match expected format
+  const transformedProducts = useMemo(() => {
+    return (products || []).map(product => ({
+      ...product,
+      id: product.product_id,
+      originalPrice: product.original_price,
+      inStock: product.in_stock,
+      image: product.images[0] // Use first image as main image
+    }));
+  }, [products]);
+
+  const finalProducts = useMemo(() => {
+    let filtered = [...transformedProducts];
 
     // Apply size filter
     if (filters.sizes.length > 0) {
@@ -89,7 +99,7 @@ const HomePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
     }
 
     return filtered;
-  }, [products, filters]);
+  }, [transformedProducts, filters]);
 
   const handleAddToCart = (product) => {
     cartManager.addItem(product);
