@@ -65,78 +65,31 @@ const HomePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
   const { products, loading: productsLoading, error: productsError } = useProducts(apiFilters);
   const { categories, loading: categoriesLoading } = useCategories();
 
+  // Filter and sort products locally for size/color filters that aren't supported by API
   const filteredAndSortedProducts = useMemo(() => {
-    let filtered = [...products];
+    let filtered = [...(products || [])];
 
-    // Filter by search query
-    if (searchQuery) {
-      filtered = filtered.filter(product =>
-        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.description.toLowerCase().includes(searchQuery.toLowerCase())
-      );
-    }
-
-    // Filter by selected category
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(product => product.category === selectedCategory);
-    }
-
-    // Apply filters
-    if (filters.categories.length > 0) {
-      filtered = filtered.filter(product => filters.categories.includes(product.category));
-    }
-
-    if (filters.priceRange) {
-      filtered = filtered.filter(product => 
-        product.price >= filters.priceRange[0] && product.price <= filters.priceRange[1]
-      );
-    }
-
+    // Apply size filter
     if (filters.sizes.length > 0) {
       filtered = filtered.filter(product => 
         filters.sizes.some(size => product.sizes.includes(size))
       );
     }
 
+    // Apply color filter
     if (filters.colors.length > 0) {
       filtered = filtered.filter(product => 
         filters.colors.some(color => product.colors.includes(color))
       );
     }
 
-    if (filters.inStock) {
-      filtered = filtered.filter(product => product.inStock);
-    }
-
+    // Apply rating filter
     if (filters.rating > 0) {
       filtered = filtered.filter(product => product.rating >= filters.rating);
     }
 
-    // Sort products
-    switch (sortBy) {
-      case 'price-low':
-        filtered.sort((a, b) => a.price - b.price);
-        break;
-      case 'price-high':
-        filtered.sort((a, b) => b.price - a.price);
-        break;
-      case 'rating':
-        filtered.sort((a, b) => b.rating - a.rating);
-        break;
-      case 'newest':
-        // For demo purposes, we'll use product id as a proxy for newness
-        filtered.sort((a, b) => b.id - a.id);
-        break;
-      case 'popular':
-        filtered.sort((a, b) => b.reviews - a.reviews);
-        break;
-      default:
-        // Keep original order for 'featured'
-        break;
-    }
-
     return filtered;
-  }, [products, searchQuery, selectedCategory, sortBy, filters]);
+  }, [products, filters]);
 
   const handleAddToCart = (product) => {
     cartManager.addItem(product);
