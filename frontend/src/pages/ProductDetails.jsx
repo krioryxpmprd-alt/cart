@@ -15,10 +15,13 @@ import {
   Minus, 
   Plus, 
   Upload,
-  ArrowLeft
+  ArrowLeft,
+  Loader2
 } from 'lucide-react';
-import { mockProducts, fonts, cartManager } from '../data/mock';
+import { fonts, cartManager } from '../data/mock';
 import { useToast } from '../hooks/use-toast';
+import { useProduct } from '../hooks/useProducts';
+import { apiService } from '../services/api';
 
 const ProductDetails = ({ cartItemCount, setCartItemCount }) => {
   const { id } = useParams();
