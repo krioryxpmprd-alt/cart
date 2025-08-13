@@ -128,6 +128,118 @@ export const mockProducts = [
     reviews: 78,
     inStock: true,
     features: ['Leather Material', 'Engraved Text', 'Adjustable', 'Sturdy Buckle']
+  },
+  {
+    id: '7',
+    name: 'Custom Pet Portrait Necklace',
+    category: 'necklaces',
+    price: 34.99,
+    originalPrice: 39.99,
+    image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400&h=400&fit=crop',
+    images: [
+      'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400&h=400&fit=crop',
+      'https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?w=400&h=400&fit=crop'
+    ],
+    description: 'Beautiful sterling silver necklace with your pet\'s photo engraved on a heart pendant.',
+    sizes: ['16 inch', '18 inch', '20 inch'],
+    colors: ['Silver', 'Gold', 'Rose Gold'],
+    rating: 4.9,
+    reviews: 156,
+    inStock: true,
+    features: ['Sterling Silver', 'Heart Pendant', 'Photo Engraving', 'Gift Box Included']
+  },
+  {
+    id: '8',
+    name: 'Pet Name Pendant Necklace',
+    category: 'necklaces',
+    price: 28.99,
+    originalPrice: 34.99,
+    image: 'https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?w=400&h=400&fit=crop',
+    images: [
+      'https://images.unsplash.com/photo-1506630448388-4e683c67ddb0?w=400&h=400&fit=crop',
+      'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=400&h=400&fit=crop'
+    ],
+    description: 'Elegant necklace with custom pet name engraving on a circular pendant.',
+    sizes: ['16 inch', '18 inch', '20 inch', '22 inch'],
+    colors: ['Silver', 'Gold', 'Rose Gold', 'Black'],
+    rating: 4.7,
+    reviews: 89,
+    inStock: true,
+    features: ['Stainless Steel', 'Custom Engraving', 'Hypoallergenic', 'Water Resistant']
+  },
+  {
+    id: '9',
+    name: 'Paw Print Memorial Necklace',
+    category: 'necklaces',
+    price: 42.99,
+    originalPrice: 49.99,
+    image: 'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=400&h=400&fit=crop',
+    images: [
+      'https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=400&h=400&fit=crop'
+    ],
+    description: 'Memorial necklace with actual paw print engraving and birthstone accent.',
+    sizes: ['18 inch', '20 inch'],
+    colors: ['Silver', 'Gold'],
+    rating: 5.0,
+    reviews: 67,
+    inStock: true,
+    features: ['925 Sterling Silver', 'Actual Paw Print', 'Birthstone Accent', 'Memorial Keepsake']
+  },
+  {
+    id: '10',
+    name: 'Custom Pet Photo Phone Case',
+    category: 'phonecases',
+    price: 24.99,
+    originalPrice: 29.99,
+    image: 'https://images.unsplash.com/photo-1556656793-08538906a9f8?w=400&h=400&fit=crop',
+    images: [
+      'https://images.unsplash.com/photo-1556656793-08538906a9f8?w=400&h=400&fit=crop',
+      'https://images.unsplash.com/photo-1580522154071-c6ca47aff98c?w=400&h=400&fit=crop'
+    ],
+    description: 'Protective phone case with your pet\'s high-resolution photo print.',
+    sizes: ['iPhone 15', 'iPhone 14', 'iPhone 13', 'Samsung Galaxy S24', 'Samsung Galaxy S23'],
+    colors: ['Clear', 'Black', 'White', 'Pink'],
+    rating: 4.6,
+    reviews: 234,
+    inStock: true,
+    features: ['Drop Protection', 'HD Photo Print', 'Wireless Charging Compatible', 'Easy Installation']
+  },
+  {
+    id: '11',
+    name: 'Pet Name Engraved Phone Case',
+    category: 'phonecases',
+    price: 22.99,
+    originalPrice: 27.99,
+    image: 'https://images.unsplash.com/photo-1580522154071-c6ca47aff98c?w=400&h=400&fit=crop',
+    images: [
+      'https://images.unsplash.com/photo-1580522154071-c6ca47aff98c?w=400&h=400&fit=crop',
+      'https://images.unsplash.com/photo-1556656793-08538906a9f8?w=400&h=400&fit=crop'
+    ],
+    description: 'Sleek phone case with laser-engraved pet name and cute paw prints design.',
+    sizes: ['iPhone 15', 'iPhone 14', 'iPhone 13', 'Samsung Galaxy S24', 'Samsung Galaxy S23', 'Google Pixel 8'],
+    colors: ['Black', 'Navy', 'Forest Green', 'Burgundy'],
+    rating: 4.8,
+    reviews: 178,
+    inStock: true,
+    features: ['Laser Engraving', 'Shock Absorption', 'Precise Cutouts', 'Non-Slip Grip']
+  },
+  {
+    id: '12',
+    name: 'Funny Pet Quote Phone Case',
+    category: 'phonecases',
+    price: 19.99,
+    originalPrice: 24.99,
+    image: 'https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=400&h=400&fit=crop',
+    images: [
+      'https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=400&h=400&fit=crop'
+    ],
+    description: 'Fun phone case with hilarious pet quotes and your pet\'s photo combination.',
+    sizes: ['iPhone 15', 'iPhone 14', 'iPhone 13', 'Samsung Galaxy S24'],
+    colors: ['Multi-color Print', 'Black Background', 'White Background'],
+    rating: 4.4,
+    reviews: 145,
+    inStock: true,
+    features: ['Funny Quotes', 'Custom Photo', 'Durable Print', 'Lightweight Design']
   }
 ];
 
