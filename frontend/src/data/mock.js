@@ -3,7 +3,9 @@ export const categories = [
   { id: 'all', name: 'All Products', slug: 'all' },
   { id: 'shirts', name: 'Pet Shirts', slug: 'shirts' },
   { id: 'hoodies', name: 'Pet Hoodies', slug: 'hoodies' },
-  { id: 'accessories', name: 'Accessories', slug: 'accessories' }
+  { id: 'necklaces', name: 'Pet Necklaces', slug: 'necklaces' },
+  { id: 'phonecases', name: 'Pet Phone Cases', slug: 'phonecases' },
+  { id: 'accessories', name: 'Other Accessories', slug: 'accessories' }
 ];
 
 export const fonts = [
