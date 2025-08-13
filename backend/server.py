@@ -1,67 +1,31 @@
-from fastapi import FastAPI, APIRouter
+from fastapi import FastAPI, APIRouter, HTTPException, File, UploadFile, Request, Depends
+from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
-from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 import uuid
 from datetime import datetime
+import shutil
 
+# Import models and database
+from models import (
+    Product, Category, Order, PaymentTransaction, OrderCreate, 
+    ProductFilter, CheckoutRequest, FileUploadResponse
+)
+from database import get_database, Database
+from seed_data import MOCK_PRODUCTS, MOCK_CATEGORIES
+
+# Import Stripe integration
+from emergentintegrations.payments.stripe.checkout import (
+    StripeCheckout, CheckoutSessionResponse, CheckoutStatusResponse, 
+    CheckoutSessionRequest
+)
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
-
-# MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-client = AsyncIOMotorClient(mongo_url)
-db = client[os.environ['DB_NAME']]
-
-# Create the main app without a prefix
-app = FastAPI()
-
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
-
-
-# Define Models
-class StatusCheck(BaseModel):
-    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    client_name: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
-
-class StatusCheckCreate(BaseModel):
-    client_name: str
-
-# Add your routes to the router instead of directly to app
-@api_router.get("/")
-async def root():
-    return {"message": "Hello World"}
-
-@api_router.post("/status", response_model=StatusCheck)
-async def create_status_check(input: StatusCheckCreate):
-    status_dict = input.dict()
-    status_obj = StatusCheck(**status_dict)
-    _ = await db.status_checks.insert_one(status_obj.dict())
-    return status_obj
-
-@api_router.get("/status", response_model=List[StatusCheck])
-async def get_status_checks():
-    status_checks = await db.status_checks.find().to_list(1000)
-    return [StatusCheck(**status_check) for status_check in status_checks]
-
-# Include the router in the main app
-app.include_router(api_router)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get('CORS_ORIGINS', '*').split(','),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
 # Configure logging
 logging.basicConfig(
@@ -70,6 +34,312 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
+# Create upload directory
+UPLOAD_DIR = ROOT_DIR / "uploads"
+UPLOAD_DIR.mkdir(exist_ok=True)
+
+# Create the main app without a prefix
+app = FastAPI(title="PetWear Studio API", version="1.0.0")
+
+# Create a router with the /api prefix
+api_router = APIRouter(prefix="/api")
+
+# Stripe configuration
+STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY')
+if not STRIPE_API_KEY:
+    logger.error("STRIPE_API_KEY not found in environment variables")
+
+
+def get_stripe_checkout(request: Request) -> StripeCheckout:
+    """Get Stripe checkout instance with dynamic webhook URL"""
+    host_url = str(request.base_url).rstrip('/')
+    webhook_url = f"{host_url}/api/webhook/stripe"
+    return StripeCheckout(api_key=STRIPE_API_KEY, webhook_url=webhook_url)
+
+
+# Database dependency
+async def get_db() -> Database:
+    return get_database()
+
+
+# Health check
+@api_router.get("/")
+async def root():
+    return {"message": "PetWear Studio API is running"}
+
+
+# Product endpoints
+@api_router.get("/products", response_model=List[Product])
+async def get_products(
+    category: Optional[str] = None,
+    search: Optional[str] = None,
+    min_price: Optional[float] = None,
+    max_price: Optional[float] = None,
+    in_stock: Optional[bool] = None,
+    sort_by: Optional[str] = "featured",
+    skip: int = 0,
+    limit: int = 100,
+    db: Database = Depends(get_db)
+):
+    """Get products with optional filtering and pagination"""
+    filters = ProductFilter(
+        category=category,
+        search=search,
+        min_price=min_price,
+        max_price=max_price,
+        in_stock=in_stock,
+        sort_by=sort_by
+    )
+    
+    products = await db.get_products(filters, skip, limit)
+    return products
+
+
+@api_router.get("/products/{product_id}", response_model=Product)
+async def get_product(product_id: str, db: Database = Depends(get_db)):
+    """Get a single product by ID"""
+    product = await db.get_product_by_id(product_id)
+    if not product:
+        raise HTTPException(status_code=404, detail="Product not found")
+    return product
+
+
+# Category endpoints
+@api_router.get("/categories", response_model=List[Category])
+async def get_categories(db: Database = Depends(get_db)):
+    """Get all product categories"""
+    categories = await db.get_categories()
+    return categories
+
+
+# File upload endpoint
+@api_router.post("/upload", response_model=FileUploadResponse)
+async def upload_file(file: UploadFile = File(...)):
+    """Upload pet photo for customization"""
+    if not file.content_type.startswith('image/'):
+        raise HTTPException(status_code=400, detail="File must be an image")
+    
+    # Generate unique filename
+    file_extension = file.filename.split('.')[-1] if '.' in file.filename else 'jpg'
+    unique_filename = f"{uuid.uuid4().hex}.{file_extension}"
+    file_path = UPLOAD_DIR / unique_filename
+    
+    # Save file
+    with open(file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    
+    # Return URL (in production, this would be a proper URL)
+    file_url = f"/uploads/{unique_filename}"
+    
+    return FileUploadResponse(
+        url=file_url,
+        filename=unique_filename
+    )
+
+
+# Order endpoints
+@api_router.post("/orders", response_model=Order)
+async def create_order(order_data: OrderCreate, db: Database = Depends(get_db)):
+    """Create a new order"""
+    order = Order(
+        customer_info=order_data.customer_info,
+        items=order_data.items,
+        pricing=order_data.pricing
+    )
+    
+    created_order = await db.create_order(order)
+    return created_order
+
+
+@api_router.get("/orders/{order_id}", response_model=Order)
+async def get_order(order_id: str, db: Database = Depends(get_db)):
+    """Get order by ID"""
+    order = await db.get_order_by_id(order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
+
+# Stripe Payment endpoints
+@api_router.post("/payment/create-checkout", response_model=CheckoutSessionResponse)
+async def create_checkout_session(
+    checkout_data: CheckoutRequest,
+    request: Request,
+    db: Database = Depends(get_db)
+):
+    """Create Stripe checkout session for order payment"""
+    try:
+        stripe_checkout = get_stripe_checkout(request)
+        
+        # Create order first
+        order = Order(
+            customer_info=checkout_data.order_data.customer_info,
+            items=checkout_data.order_data.items,
+            pricing=checkout_data.order_data.pricing
+        )
+        created_order = await db.create_order(order)
+        
+        # Calculate total amount (ensure it's float)
+        total_amount = float(checkout_data.order_data.pricing.total)
+        
+        # Build success and cancel URLs using origin
+        origin_url = checkout_data.origin_url.rstrip('/')
+        success_url = f"{origin_url}/checkout/success?session_id={{CHECKOUT_SESSION_ID}}&order_id={created_order.order_number}"
+        cancel_url = f"{origin_url}/checkout/cancel"
+        
+        # Create checkout session request
+        checkout_request = CheckoutSessionRequest(
+            amount=total_amount,
+            currency="usd",
+            success_url=success_url,
+            cancel_url=cancel_url,
+            metadata={
+                "order_id": created_order.order_number,
+                "customer_email": created_order.customer_info.email,
+                "source": "petwear_studio"
+            }
+        )
+        
+        # Create Stripe checkout session
+        session = await stripe_checkout.create_checkout_session(checkout_request)
+        
+        # Create payment transaction record
+        payment_transaction = PaymentTransaction(
+            session_id=session.session_id,
+            amount=total_amount,
+            currency="usd",
+            payment_status="pending",
+            status="initiated",
+            order_id=created_order.order_number,
+            customer_email=created_order.customer_info.email,
+            metadata=checkout_request.metadata
+        )
+        
+        await db.create_payment_transaction(payment_transaction)
+        
+        # Update order with stripe session ID
+        await db.update_order_payment_status(
+            created_order.order_number, 
+            "pending", 
+            session.session_id
+        )
+        
+        logger.info(f"Created checkout session for order {created_order.order_number}")
+        return session
+        
+    except Exception as e:
+        logger.error(f"Error creating checkout session: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to create checkout session: {str(e)}")
+
+
+@api_router.get("/payment/status/{session_id}", response_model=CheckoutStatusResponse)
+async def get_payment_status(
+    session_id: str,
+    request: Request,
+    db: Database = Depends(get_db)
+):
+    """Get payment status for a checkout session"""
+    try:
+        stripe_checkout = get_stripe_checkout(request)
+        
+        # Get status from Stripe
+        checkout_status = await stripe_checkout.get_checkout_status(session_id)
+        
+        # Get existing transaction
+        transaction = await db.get_payment_transaction_by_session_id(session_id)
+        if not transaction:
+            raise HTTPException(status_code=404, detail="Payment transaction not found")
+        
+        # Update transaction status if changed
+        if transaction.payment_status != checkout_status.payment_status:
+            await db.update_payment_transaction_status(
+                session_id,
+                checkout_status.payment_status,
+                checkout_status.status
+            )
+            
+            # Update order status if payment is successful
+            if checkout_status.payment_status == "paid" and transaction.order_id:
+                await db.update_order_payment_status(transaction.order_id, "paid")
+                logger.info(f"Payment completed for order {transaction.order_id}")
+        
+        return checkout_status
+        
+    except Exception as e:
+        logger.error(f"Error getting payment status: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to get payment status: {str(e)}")
+
+
+@api_router.post("/webhook/stripe")
+async def stripe_webhook(
+    request: Request,
+    db: Database = Depends(get_db)
+):
+    """Handle Stripe webhook events"""
+    try:
+        stripe_checkout = get_stripe_checkout(request)
+        
+        # Get raw request body
+        body = await request.body()
+        stripe_signature = request.headers.get("stripe-signature")
+        
+        # Handle webhook
+        webhook_response = await stripe_checkout.handle_webhook(body, stripe_signature)
+        
+        # Process webhook event
+        if webhook_response.session_id:
+            transaction = await db.get_payment_transaction_by_session_id(webhook_response.session_id)
+            if transaction:
+                # Update transaction status
+                await db.update_payment_transaction_status(
+                    webhook_response.session_id,
+                    webhook_response.payment_status,
+                    webhook_response.event_type
+                )
+                
+                # Update order if payment successful
+                if webhook_response.payment_status == "paid" and transaction.order_id:
+                    await db.update_order_payment_status(transaction.order_id, "paid")
+                    logger.info(f"Webhook: Payment completed for order {transaction.order_id}")
+        
+        return JSONResponse({"status": "success"}, status_code=200)
+        
+    except Exception as e:
+        logger.error(f"Webhook error: {str(e)}")
+        return JSONResponse({"error": str(e)}, status_code=400)
+
+
+# Include the router in the main app
+app.include_router(api_router)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=True,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.on_event("startup")
+async def startup_event():
+    """Initialize database and seed data on startup"""
+    try:
+        db = get_database()
+        
+        # Seed categories
+        await db.seed_categories(MOCK_CATEGORIES)
+        
+        # Seed products
+        await db.seed_products(MOCK_PRODUCTS)
+        
+        logger.info("Database seeded successfully")
+    except Exception as e:
+        logger.error(f"Error seeding database: {e}")
+
+
 @app.on_event("shutdown")
-async def shutdown_db_client():
-    client.close()
+async def shutdown_event():
+    """Close database connections on shutdown"""
+    db = get_database()
+    await db.close()
