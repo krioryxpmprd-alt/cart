@@ -266,16 +266,6 @@ const HomePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
             )}
 
             {finalProducts.length === 0 && !productsLoading && !productsError && (
-              {finalProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onAddToCart={handleAddToCart}
-                />
-              ))}
-            </div>
-
-            {finalProducts.length === 0 && !productsLoading && (
               <div className="text-center py-16">
                 <div className="text-gray-400 text-6xl mb-4">🔍</div>
                 <h3 className="text-xl font-semibold text-gray-600 mb-2">No products found</h3>
