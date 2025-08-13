@@ -231,12 +231,41 @@ const HomePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
               </div>
             </div>
 
+            {/* Loading State */}
+            {productsLoading && (
+              <div className="flex justify-center items-center py-16">
+                <Loader2 className="w-8 h-8 animate-spin text-[rgb(255,113,48)]" />
+                <span className="ml-2 text-gray-600">Loading products...</span>
+              </div>
+            )}
+
+            {/* Error State */}
+            {productsError && (
+              <div className="text-center py-16">
+                <div className="text-red-400 text-6xl mb-4">⚠️</div>
+                <h3 className="text-xl font-semibold text-gray-600 mb-2">Error loading products</h3>
+                <p className="text-gray-500">{productsError}</p>
+              </div>
+            )}
+
             {/* Products Grid */}
-            <div className={`grid gap-6 ${
-              viewMode === 'grid' 
-                ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' 
-                : 'grid-cols-1'
-            }`}>
+            {!productsLoading && !productsError && (
+              <div className={`grid gap-6 ${
+                viewMode === 'grid' 
+                  ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' 
+                  : 'grid-cols-1'
+              }`}>
+                {finalProducts.map((product) => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onAddToCart={handleAddToCart}
+                  />
+                ))}
+              </div>
+            )}
+
+            {finalProducts.length === 0 && !productsLoading && !productsError && (
               {finalProducts.map((product) => (
                 <ProductCard
                   key={product.id}
