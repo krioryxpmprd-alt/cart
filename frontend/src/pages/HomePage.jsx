@@ -212,7 +212,7 @@ const HomePage = ({ searchQuery, cartItemCount, setCartItemCount }) => {
 
               <div className="flex items-center gap-4">
                 <span className="text-sm text-gray-600">
-                  {filteredAndSortedProducts.length} products found
+                  {finalProducts.length} products found
                 </span>
                 
                 <Select value={sortBy} onValueChange={setSortBy}>
